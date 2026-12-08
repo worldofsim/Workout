@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Home Strength Plan</title>
+<style>
+:root{--bg:#eef1f3;--card:#fff;--ink:#16232e;--mute:#5d6b76;--line:#d5dce1;--acc:#2f5bea;--done:#1f8a70;--donebg:#dff1ea}
+@media(prefers-color-scheme:dark){:root{--bg:#10181f;--card:#18232c;--ink:#e8eef2;--mute:#97a6b1;--line:#2b3a46;--acc:#7b9bff;--done:#4fc3a1;--donebg:#16352d}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Avenir Next","Segoe UI",system-ui,sans-serif;padding:max(16px,env(safe-area-inset-top)) 16px 40px}
+main{max-width:560px;margin:0 auto}
+h1{font-size:1.5rem;margin:8px 0 2px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 14px;font-size:.9rem}
+.weekbar{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.weekbar select{font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.bar{flex:1;height:10px;background:var(--line);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--done);transition:width .3s}
+.pct{font-weight:700;min-width:3.2em;text-align:right}
+.phase{margin:10px 2px 14px;color:var(--mute);font-size:.9rem}
+.tabs{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:14px}
+.tabs button{font:inherit;font-size:.82rem;font-weight:600;padding:9px 0;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;position:relative}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button.ok::after{content:"";position:absolute;right:5px;top:5px;width:7px;height:7px;border-radius:50%;background:var(--done)}
+.day h2{margin:0;font-size:1.2rem}
+.day .focus{color:var(--mute);margin:2px 0 12px}
+.ex{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.ex.complete{border-color:var(--done);background:var(--doneBg,var(--donebg))}
+.ex .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ex b{font-size:1.02rem}
+.ex .rx{color:var(--mute);font-size:.88rem;white-space:nowrap}
+.ex .tip{color:var(--mute);font-size:.84rem;margin:2px 0 8px}
+.sets{display:flex;gap:8px;flex-wrap:wrap}
+.sets button{font:inherit;font-weight:700;min-width:54px;height:48px;border-radius:10px;border:2px solid var(--line);background:transparent;color:var(--ink)}
+.sets button[aria-pressed=true]{background:var(--done);border-color:var(--done);color:#fff}
+.sets button:focus-visible,.tabs button:focus-visible,.link:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+ul.plain{margin:0;padding-left:20px}
+ul.plain li{margin:6px 0}
+.note{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+textarea{width:100%;min-height:96px;font:inherit;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:6px}
+.rules{margin-top:22px;font-size:.9rem;color:var(--mute)}
+.rules h3{color:var(--ink);font-size:1rem;margin:0 0 6px}
+.link{font:inherit;background:none;border:0;color:var(--acc);text-decoration:underline;padding:8px 0;cursor:pointer}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<h1>Home strength plan</h1>
+<p class="sub">Beginner · no equipment · 20–25 minutes · backpack for rows</p>
+
+<div class="weekbar">
+  <label for="wk" class="sub" style="margin:0">Week</label>
+  <select id="wk"></select>
+  <div class="bar" aria-hidden="true"><i id="fill"></i></div>
+  <div class="pct" id="pct">0%</div>
+</div>
+<p class="phase" id="phase"></p>
+
+<div class="tabs" role="tablist" id="tabs"></div>
+<section class="day" id="day" aria-live="polite"></section>
+
+<div class="rules">
+  <h3>Three rules</h3>
+  <ul class="plain">
+    <li>Quality over quantity. No ugly reps to hit a number.</li>
+    <li>Joint pain is not a training target. Stop if pain is sharp or persistent.</li>
+    <li>Recovery is training. Sleep well and eat enough.</li>
+  </ul>
+  <p>Keep 1–3 good reps in reserve on strength exercises. Never increase everything at once. No drop jumps or fall push-ups.</p>
+  <button class="link" id="reset">Reset this week</button>
+</div>
+</main>
+
+<script>
+const PLAN=[
+{k:"Mon",n:"Monday",t:"Upper A",f:"Push + pull + core",ex:[
+ ["Regular push-ups",3,"5","Lower slowly, body in one line."],
+ ["Backpack rows",3,"10","Hinge forward, pull backpack to hip."],
+ ["Scapular push-ups",2,"10","Arms straight, move only the shoulder blades."],
+ ["Forearm plank",2,"25 sec","Squeeze glutes, don't sag."]]},
+{k:"Tue",n:"Tuesday",t:"Lower A",f:"Legs + calves + bones",ex:[
+ ["Bodyweight squats",3,"12","Controlled down, steady up."],
+ ["Reverse lunges",2,"8 each leg","Step back, knee tracks over toes."],
+ ["Calf raises",3,"15","No bouncing. Pause at the top."],
+ ["Glute bridges",2,"12","Hips up, squeeze at the top."],
+ ["Single-leg balance",2,"20 sec each","Stay tall, eyes forward."]]},
+{k:"Wed",n:"Wednesday",t:"Recovery",f:"Walking + mobility",rest:["15–20 minutes of comfortable walking.","Gentle ankle, hip and shoulder mobility.","No strenuous strength training."]},
+{k:"Thu",n:"Thursday",t:"Upper B",f:"Push + pull + grip",ex:[
+ ["Regular push-ups",3,"5","Lower slowly, body in one line."],
+ ["Incline push-ups",2,"8","Hands on a sturdy table or sofa edge."],
+ ["Backpack rows",3,"10","Hinge forward, pull backpack to hip."],
+ ["Reverse snow angels",2,"10","Lie face down, sweep arms slowly."],
+ ["Dead bug",2,"10 each side","Lower back stays flat on the floor."]]},
+{k:"Fri",n:"Friday",t:"Lower B",f:"Legs + balance + calves",ex:[
+ ["Bodyweight squats",3,"12","Controlled down, steady up."],
+ ["Reverse lunges",3,"8 each leg","Step back, knee tracks over toes."],
+ ["Calf raises",3,"15","No bouncing. Pause at the top."],
+ ["Glute bridges",3,"12","Hips up, squeeze at the top."],
+ ["Wall sit",2,"25 sec","Thighs near parallel, back flat on wall."]]},
+{k:"Sat",n:"Saturday",t:"Recovery",f:"Normal activity",rest:["Walking, recreational basketball or other comfortable activity is fine."]},
+{k:"Sun",n:"Sunday",t:"Rest + review",f:"Check weekly progress",rest:["Rest day.","Look at your week's progress below and note what felt easy or hard."],review:true}
+];
+const PHASES=[
+"Weeks 1–2: follow the prescribed reps.",
+"Weeks 1–2: follow the prescribed reps.",
+"Weeks 3–4: add 1–2 reps where it feels comfortable.",
+"Weeks 3–4: add 1–2 reps where it feels comfortable.",
+"Weeks 5–6: make exercises slightly harder (slower tempo, or a harder variation).",
+"Weeks 5–6: make exercises slightly harder (slower tempo, or a harder variation).",
+"Weeks 7–8: reassess strength and technique.",
+"Weeks 7–8: reassess strength and technique."];
+const KEY="home-strength-plan-v1";
+let S={week:1,done:{},notes:{},day:0};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+const jsDay=new Date().getDay();
+if(!S.opened){S.day=(jsDay+6)%7}
+S.opened=true;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id);
+const id=(d,e,s)=>`w${S.week}-${d}-${e}-${s}`;
+function dayCounts(d){const p=PLAN[d];if(!p.ex)return[0,0];let t=0,c=0;p.ex.forEach((x,e)=>{for(let s=0;s<x[1];s++){t++;if(S.done[id(d,e,s)])c++}});return[c,t]}
+function render(){
+ const wk=$("wk");
+ if(!wk.options.length){for(let i=1;i<=8;i++)wk.add(new Option(i,i));wk.onchange=()=>{S.week=+wk.value;save();render()}}
+ wk.value=S.week;
+ $("phase").textContent=PHASES[S.week-1];
+ let tc=0,tt=0;
+ $("tabs").innerHTML="";
+ PLAN.forEach((p,d)=>{
+  const [c,t]=dayCounts(d);tc+=c;tt+=t;
+  const b=document.createElement("button");
+  b.textContent=p.k;b.setAttribute("role","tab");b.setAttribute("aria-selected",d===S.day);
+  if(t&&c===t)b.classList.add("ok");
+  b.onclick=()=>{S.day=d;save();render()};
+  $("tabs").appendChild(b)});
+ const pc=tt?Math.round(tc/tt*100):0;
+ $("fill").style.width=pc+"%";$("pct").textContent=pc+"%";
+ const d=S.day,p=PLAN[d];
+ const box=$("day");box.innerHTML="";
+ const h=document.createElement("div");
+ h.innerHTML=`<h2>${p.n}: ${p.t}</h2><p class="focus">${p.f}</p>`;box.appendChild(h);
+ if(p.ex){
+  p.ex.forEach((x,e)=>{
+   const el=document.createElement("div");el.className="ex";
+   let all=true;
+   const sets=document.createElement("div");sets.className="sets";
+   for(let s=0;s<x[1];s++){
+    const k=id(d,e,s),on=!!S.done[k];if(!on)all=false;
+    const b=document.createElement("button");
+    b.textContent=on?"✓":s+1;b.setAttribute("aria-pressed",on);
+    b.setAttribute("aria-label",`${x[0]} set ${s+1}`);
+    b.onclick=()=>{S.done[k]=!S.done[k];if(!S.done[k])delete S.done[k];save();render()};
+    sets.appendChild(b)}
+   if(all)el.classList.add("complete");
+   el.innerHTML=`<div class="top"><b>${x[0]}</b><span class="rx">${x[1]} × ${x[2]}</span></div><div class="tip">${x[3]}</div>`;
+   el.appendChild(sets);box.appendChild(el)});
+ }else{
+  const n=document.createElement("div");n.className="note";
+  n.innerHTML="<ul class='plain'>"+p.rest.map(r=>`<li>${r}</li>`).join("")+"</ul>";
+  box.appendChild(n)}
+ if(p.review){
+  const n=document.createElement("div");n.className="note";
+  const done=[0,1,3,4].map(i=>{const [c,t]=dayCounts(i);return `${PLAN[i].t}: ${c}/${t} sets`}).join("<br>");
+  n.innerHTML=`<b>Week ${S.week} review</b><p>${done}</p><label for="nt">Notes (pain, easy lifts, what to progress)</label><textarea id="nt"></textarea>`;
+  box.appendChild(n);
+  const ta=n.querySelector("textarea");ta.value=S.notes[S.week]||"";
+  ta.oninput=()=>{S.notes[S.week]=ta.value;save()}}
+}
+$("reset").onclick=()=>{
+ if(!$("reset").dataset.armed){$("reset").dataset.armed=1;$("reset").textContent="Tap again to clear week "+S.week;
+  setTimeout(()=>{delete $("reset").dataset.armed;$("reset").textContent="Reset this week"},3000);return}
+ Object.keys(S.done).forEach(k=>{if(k.startsWith("w"+S.week+"-"))delete S.done[k]});
+ delete $("reset").dataset.armed;$("reset").textContent="Reset this week";save();render()};
+render();
+</script>
+</body>
+</html>
